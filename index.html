@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Калькулятор ликвидности бизнеса — V2</title>
+  <meta name="description" content="Брокерский калькулятор ликвидности бизнеса: цена, окупаемость, риски, достоверность и рекомендации по подготовке к продаже." />
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --panel:#ffffff;
+      --text:#121826;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --accent:#2563eb;
+      --accent-soft:#eff6ff;
+      --good:#15803d;
+      --good-soft:#f0fdf4;
+      --warn:#b45309;
+      --warn-soft:#fffbeb;
+      --bad:#b91c1c;
+      --bad-soft:#fef2f2;
+      --ink:#0f172a;
+      --shadow:0 12px 32px rgba(15,23,42,.08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    button,input,select{font:inherit}
+    .wrap{max-width:1220px;margin:0 auto;padding:28px 18px 60px}
+    .hero{
+      display:flex;align-items:flex-start;justify-content:space-between;gap:18px;
+      margin-bottom:20px;
+    }
+    h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0 0 10px;letter-spacing:-.035em}
+    .subtitle{color:var(--muted);max-width:760px;font-size:16px;line-height:1.6}
+    .reset{
+      border:1px solid var(--border);background:var(--panel);color:var(--text);
+      border-radius:12px;padding:10px 14px;cursor:pointer;white-space:nowrap;
+    }
+    .grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(320px,.65fr);gap:20px;align-items:start}
+    .panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+    .form-panel{padding:22px}
+    .result-panel{padding:22px;position:sticky;top:18px}
+    .section-title{font-size:18px;font-weight:750;margin:0 0 4px}
+    .section-note{font-size:13px;color:var(--muted);margin:0 0 18px;line-height:1.5}
+    .fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .field{display:flex;flex-direction:column;gap:7px}
+    .field.full{grid-column:1/-1}
+    label{font-size:13px;font-weight:700}
+    .hint{font-size:12px;color:var(--muted);font-weight:400}
+    input,select{
+      width:100%;border:1px solid var(--border);background:#fff;border-radius:12px;
+      padding:12px 13px;color:var(--text);outline:none;
+    }
+    input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.09)}
+    .money-wrap{position:relative}
+    .money-wrap span{position:absolute;right:13px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:13px}
+    .money-wrap input{padding-right:38px}
+    .divider{height:1px;background:var(--border);margin:22px 0}
+    .mini-head{font-size:15px;font-weight:800;margin:0 0 12px}
+    .score-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .metric{border:1px solid var(--border);border-radius:14px;padding:14px;background:#fff}
+    .metric .k{font-size:12px;color:var(--muted);margin-bottom:4px}
+    .metric .v{font-size:28px;font-weight:850;letter-spacing:-.03em}
+    .metric .s{font-size:12px;color:var(--muted);margin-top:3px}
+    .meter{height:10px;border-radius:999px;background:#eef1f5;overflow:hidden;margin-top:8px}
+    .meter > div{height:100%;width:0;border-radius:999px;transition:width .25s ease}
+    .verdict{border-radius:14px;padding:15px;margin:12px 0 16px;border:1px solid transparent}
+    .verdict strong{display:block;font-size:15px;margin-bottom:4px}
+    .verdict span{font-size:13px;line-height:1.45}
+    .pricebox{border:1px solid var(--border);border-radius:14px;padding:14px;margin-top:12px}
+    .pricegrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+    .priceitem .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+    .priceitem .v{font-size:17px;font-weight:800;margin-top:2px}
+    .stop{border-radius:14px;padding:14px;background:var(--bad-soft);border:1px solid #fecaca;margin-top:12px;display:none}
+    .stop h3{font-size:14px;margin:0 0 7px;color:var(--bad)}
+    .stop ul{margin:0;padding-left:18px;font-size:13px;line-height:1.5}
+    .list{display:flex;flex-direction:column;gap:9px}
+    .item{border:1px solid var(--border);border-radius:12px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
+    .dot{width:9px;height:9px;border-radius:50%;margin-top:5px;flex:0 0 auto;background:var(--muted)}
+    .item strong{font-size:13px;display:block;margin-bottom:2px}
+    .item span{font-size:12px;color:var(--muted);line-height:1.45}
+    .delta{margin-left:auto;white-space:nowrap;font-size:12px;font-weight:800}
+    .good{background:var(--good-soft);border-color:#bbf7d0}
+    .warn{background:var(--warn-soft);border-color:#fde68a}
+    .bad{background:var(--bad-soft);border-color:#fecaca}
+    .good-text{color:var(--good)}
+    .warn-text{color:var(--warn)}
+    .bad-text{color:var(--bad)}
+    .accent-text{color:var(--accent)}
+    .pill{display:inline-flex;align-items:center;border-radius:999px;padding:5px 8px;font-size:11px;font-weight:800;background:var(--accent-soft);color:var(--accent);margin-bottom:10px}
+    .footer-note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:14px}
+    .next-step{background:var(--ink);color:#fff;border-radius:14px;padding:14px;margin-top:12px}
+    .next-step .k{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.05em}
+    .next-step .v{font-size:14px;font-weight:750;margin-top:5px;line-height:1.45}
+    .empty{color:var(--muted);font-size:13px;padding:10px 0}
+    .tag{font-size:11px;padding:4px 7px;border-radius:999px;background:#f3f4f6;color:#4b5563;display:inline-block;margin-top:5px}
+    @media(max-width:900px){
+      .grid{grid-template-columns:1fr}
+      .result-panel{position:static}
+    }
+    @media(max-width:620px){
+      .hero{flex-direction:column}
+      .fields{grid-template-columns:1fr}
+      .field.full{grid-column:auto}
+      .pricegrid,.score-row{grid-template-columns:1fr}
+      .wrap{padding:18px 12px 40px}
+      .form-panel,.result-panel{padding:16px}
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <div class="pill">V2 · брокерская модель</div>
+        <h1>Калькулятор ликвидности бизнеса</h1>
+        <div class="subtitle">
+          Быстрый фильтр перед входом объекта в продажу: цена, окупаемость, качество бизнеса,
+          подтверждаемость цифр, стоп-факторы и конкретные шаги, которые повысят шанс сделки.
+        </div>
+      </div>
+      <button class="reset" id="resetBtn" type="button">↻ Сбросить</button>
+    </div>
+
+    <div class="grid">
+      <section class="panel form-panel">
+        <h2 class="section-title">Параметры объекта</h2>
+        <p class="section-note">Заполнение занимает около 2–3 минут. Неизвестные данные лучше отмечать честно — это снизит достоверность, но не исказит вывод.</p>
+
+        <div class="fields">
+          <div class="field">
+            <label for="businessType">Тип бизнеса</label>
+            <select id="businessType">
+              <option value="beauty">Бьюти</option>
+              <option value="food">Общепит / доставка</option>
+              <option value="auto">Авто / СТО / мойка</option>
+              <option value="kids">Детский бизнес</option>
+              <option value="services">Услуги</option>
+              <option value="retail">Розница</option>
+              <option value="production">Производство</option>
+              <option value="other">Другое</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="market">Рынок</label>
+            <select id="market">
+              <option value="moscow">Москва</option>
+              <option value="million">Город-миллионник</option>
+              <option value="regional">Региональный город</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="askPrice">Цена собственника</label>
+            <div class="money-wrap"><input id="askPrice" type="number" min="0" step="50000" placeholder="2 500 000"><span>₽</span></div>
+          </div>
+
+          <div class="field">
+            <label for="profit">Подтверждаемая чистая прибыль / мес.</label>
+            <div class="money-wrap"><input id="profit" type="number" min="0" step="10000" placeholder="220 000"><span>₽</span></div>
+          </div>
+
+          <div class="field">
+            <label for="targetPayback">Базовая целевая окупаемость <span class="hint">для быстрой продажи</span></label>
+            <select id="targetPayback">
+              <option value="8">8 месяцев</option>
+              <option value="10" selected>10 месяцев</option>
+              <option value="12">12 месяцев</option>
+              <option value="14">14 месяцев</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="age">Сколько бизнес работает</label>
+            <select id="age">
+              <option value="lt6">Менее 6 месяцев</option>
+              <option value="6_12">6–12 месяцев</option>
+              <option value="12_24" selected>1–2 года</option>
+              <option value="24_60">2–5 лет</option>
+              <option value="gt60">Более 5 лет</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-head">Качество и передаваемость бизнеса</h3>
+
+        <div class="fields">
+          <div class="field">
+            <label for="profitTrend">Динамика прибыли</label>
+            <select id="profitTrend">
+              <option value="growing">Растёт</option>
+              <option value="stable" selected>Стабильная</option>
+              <option value="volatile">Сильно скачет</option>
+              <option value="declining">Снижается</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="seasonality">Сезонность</label>
+            <select id="seasonality">
+              <option value="none" selected>Практически нет</option>
+              <option value="moderate">Умеренная</option>
+              <option value="high">Высокая</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="ownerHours">Участие собственника</label>
+            <select id="ownerHours">
+              <option value="0_5">0–5 часов / нед.</option>
+              <option value="5_15" selected>5–15 часов / нед.</option>
+              <option value="15_30">15–30 часов / нед.</option>
+              <option value="30_40">30–40 часов / нед.</option>
+              <option value="gt40">Работает полный день / ключевая роль</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="staff">Укомплектованность штата</label>
+            <select id="staff">
+              <option value="full" selected>Штат полностью укомплектован</option>
+              <option value="minor">Есть 1–2 некритичные вакансии</option>
+              <option value="important">Не хватает важных сотрудников</option>
+              <option value="critical">Работа держится на собственнике</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="assets">Состояние оборудования / активов</label>
+            <select id="assets">
+              <option value="excellent">Отличное / свежее</option>
+              <option value="good" selected>Хорошее</option>
+              <option value="mixed">Среднее / часть требует замены</option>
+              <option value="poor">Плохое / нужны вложения</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="clientConcentration">Зависимость от крупных клиентов</label>
+            <select id="clientConcentration">
+              <option value="low" selected>Низкая — база распределена</option>
+              <option value="medium">Средняя</option>
+              <option value="high">Высокая — 1–3 клиента критичны</option>
+              <option value="unknown">Неизвестно</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-head">Подтверждаемость и риски</h3>
+
+        <div class="fields">
+          <div class="field">
+            <label for="financeProof">Финансы подтверждены</label>
+            <select id="financeProof">
+              <option value="strong">Да — банк + ОФД / CRM / учёт</option>
+              <option value="good" selected>В основном подтверждены</option>
+              <option value="partial">Частично подтверждены</option>
+              <option value="none">Практически не подтверждены</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="leaseTerm">Срок / устойчивость аренды</label>
+            <select id="leaseTerm">
+              <option value="gt24">24+ месяцев / сильная позиция</option>
+              <option value="12_24" selected>12–24 месяца</option>
+              <option value="6_12">6–12 месяцев</option>
+              <option value="lt6">Менее 6 месяцев</option>
+              <option value="unknown">Неизвестно</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="leaseTransfer">Арендодатель готов сохранить / переоформить условия</label>
+            <select id="leaseTransfer">
+              <option value="yes" selected>Да / подтверждено</option>
+              <option value="likely">Скорее да, но не подтверждено</option>
+              <option value="unknown">Неизвестно</option>
+              <option value="no">Нет / есть конфликт</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="legalRisk">Долги / суды / юридические риски</label>
+            <select id="legalRisk">
+              <option value="none" selected>Существенных не выявлено</option>
+              <option value="unknown">Пока не проверяли</option>
+              <option value="material">Есть существенные риски</option>
+              <option value="critical">Критические / сделка опасна</option>
+            </select>
+          </div>
+
+          <div class="field full">
+            <label for="saleReason">Причина продажи <span class="hint">сама по себе не определяет цену, но влияет на переговорный риск</span></label>
+            <select id="saleReason">
+              <option value="clear" selected>Понятная и логичная</option>
+              <option value="neutral">Нейтральная / личные обстоятельства</option>
+              <option value="urgent">Срочная продажа</option>
+              <option value="unclear">Причина размытая / меняется</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel result-panel">
+        <div class="pill" id="statusPill">Заполните цену и прибыль</div>
+
+        <div class="score-row">
+          <div class="metric">
+            <div class="k">Ликвидность</div>
+            <div class="v" id="liqScore">—</div>
+            <div class="s" id="liqLabel">Недостаточно данных</div>
+            <div class="meter"><div id="liqMeter"></div></div>
+          </div>
+          <div class="metric">
+            <div class="k">Достоверность</div>
+            <div class="v" id="confidenceScore">—</div>
+            <div class="s">насколько можно доверять расчёту</div>
+            <div class="meter"><div id="confMeter"></div></div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdictBox">
+          <strong id="verdictTitle">Введите цену и прибыль</strong>
+          <span id="verdictText">После этого появится брокерский вердикт и ориентир по цене.</span>
+        </div>
+
+        <div class="pricebox">
+          <h3 class="mini-head">Цена и окупаемость</h3>
+          <div class="pricegrid">
+            <div class="priceitem"><div class="k">Цена собственника</div><div class="v" id="askOut">—</div></div>
+            <div class="priceitem"><div class="k">Окупаемость по цене</div><div class="v" id="paybackOut">—</div></div>
+            <div class="priceitem"><div class="k">Ориентир быстрой продажи</div><div class="v" id="marketOut">—</div></div>
+            <div class="priceitem"><div class="k">Цена размещения</div><div class="v" id="listingOut">—</div></div>
+          </div>
+          <div class="tag" id="priceComment">Ориентир, не профессиональная оценка</div>
+        </div>
+
+        <div class="stop" id="stopBox">
+          <h3>⛔ Стоп-факторы</h3>
+          <ul id="stopList"></ul>
+        </div>
+
+        <div class="divider"></div>
+        <h3 class="mini-head">Что сильнее всего влияет сейчас</h3>
+        <div class="list" id="driversList"><div class="empty">Введите основные цифры.</div></div>
+
+        <div class="divider"></div>
+        <h3 class="mini-head">Что улучшить в первую очередь</h3>
+        <div class="list" id="improvementsList"><div class="empty">Рекомендации появятся после расчёта.</div></div>
+
+        <div class="next-step">
+          <div class="k">Следующий шаг брокера</div>
+          <div class="v" id="nextStep">Сначала заполните цену собственника и подтверждаемую прибыль.</div>
+        </div>
+
+        <div class="footer-note">
+          Модель предназначена для первичного брокерского скрининга. Она не заменяет финансовый анализ,
+          due diligence, юридическую проверку и оценку конкретного бизнеса.
+        </div>
+      </aside>
+    </div>
+  </main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const ids = [
+    'businessType','market','askPrice','profit','targetPayback','age','profitTrend','seasonality',
+    'ownerHours','staff','assets','clientConcentration','financeProof','leaseTerm','leaseTransfer',
+    'legalRisk','saleReason'
+  ];
+
+  const fmt = n => Number.isFinite(n) ? Math.round(n).toLocaleString('ru-RU') + ' ₽' : '—';
+  const clamp = (n,min,max) => Math.max(min,Math.min(max,n));
+
+  const weights = {
+    age: 8, profitTrend: 10, seasonality: 8, ownerHours: 15, staff: 10,
+    assets: 5, clientConcentration: 7, financeProof: 15, leaseTerm: 7,
+    leaseTransfer: 5, legalRisk: 10
+  };
+
+  const maps = {
+    age: {lt6:.25, '6_12':.55, '12_24':.8, '24_60':1, gt60:1},
+    profitTrend: {growing:1, stable:.95, volatile:.55, declining:.25},
+    seasonality: {none:1, moderate:.65, high:.25},
+    ownerHours: {'0_5':1,'5_15':.9,'15_30':.65,'30_40':.4,gt40:.15},
+    staff: {full:1,minor:.8,important:.45,critical:.1},
+    assets: {excellent:1,good:.85,mixed:.55,poor:.25},
+    clientConcentration: {low:1,medium:.7,high:.3,unknown:.5},
+    financeProof: {strong:1,good:.85,partial:.5,none:.15},
+    leaseTerm: {gt24:1,'12_24':.85,'6_12':.55,lt6:.25,unknown:.45},
+    leaseTransfer: {yes:1,likely:.75,unknown:.45,no:.05},
+    legalRisk: {none:1,unknown:.55,material:.25,critical:0}
+  };
+
+  function qualityScore(overrides={}) {
+    let sum=0, max=0;
+    for (const [k,w] of Object.entries(weights)) {
+      const val = overrides[k] ?? $(k).value;
+      const m = maps[k][val] ?? .5;
+      sum += w*m; max += w;
+    }
+    return Math.round(sum/max*100);
+  }
+
+  function confidenceScore() {
+    const proof = {strong:50,good:40,partial:24,none:8}[$('financeProof').value];
+    const age = {lt6:4,'6_12':8,'12_24':11,'24_60':15,gt60:15}[$('age').value];
+    const trend = {growing:10,stable:10,volatile:7,declining:7}[$('profitTrend').value];
+    const lease = {yes:10,likely:7,unknown:3,no:2}[$('leaseTransfer').value];
+    const legal = {none:10,unknown:3,material:6,critical:3}[$('legalRisk').value];
+    const clients = {low:5,medium:5,high:5,unknown:1}[$('clientConcentration').value];
+    return clamp(proof+age+trend+lease+legal+clients,0,100);
+  }
+
+  function priceAttractiveness(payback, target) {
+    if (!Number.isFinite(payback) || payback <= 0) return 0;
+    const delta = payback-target;
+    if (delta <= -2) return 100;
+    if (delta <= 0) return 95;
+    if (delta <= 2) return 80;
+    if (delta <= 4) return 62;
+    if (delta <= 6) return 45;
+    if (delta <= 8) return 30;
+    return 15;
+  }
+
+  function categoryAdj() {
+    const typeAdj = {
+      beauty:0, food:-.02, auto:.03, kids:-.01, services:0, retail:-.03, production:.06, other:0
+    }[$('businessType').value] || 0;
+    const marketAdj = {moscow:.02,million:0,regional:-.02}[$('market').value] || 0;
+    return typeAdj + marketAdj;
+  }
+
+  function priceGuidance(profit, target, quality) {
+    if (!profit) return {fair:NaN, listing:NaN};
+    const qualityAdj = clamp((quality-70)/100, -.08, .08);
+    const adj = 1 + qualityAdj + categoryAdj();
+    const fair = profit * target * adj;
+    const listing = fair * 1.05;
+    return {fair, listing};
+  }
+
+  function stopFactors() {
+    const arr = [];
+    if ($('legalRisk').value === 'critical') arr.push('Критические юридические / долговые риски — объект нельзя выводить на рынок без отдельного решения.');
+    if ($('leaseTransfer').value === 'no') arr.push('Арендодатель не готов сохранить или переоформить условия — есть риск потери ключевого помещения.');
+    if ($('financeProof').value === 'none') arr.push('Прибыль практически не подтверждается — сначала нужны доказательства финансов.');
+    if ($('staff').value === 'critical' && $('ownerHours').value === 'gt40') arr.push('Бизнес фактически держится на собственнике — передаваемость крайне низкая.');
+    return arr;
+  }
+
+  function labelFor(score) {
+    if (score >= 80) return ['Высокая ликвидность','good'];
+    if (score >= 60) return ['Средняя ликвидность','warn'];
+    return ['Низкая ликвидность','bad'];
+  }
+
+  function setMeter(el, score, tone) {
+    el.style.width = score + '%';
+    el.style.background = tone === 'good' ? 'var(--good)' : tone === 'warn' ? 'var(--warn)' : 'var(--bad)';
+  }
+
+  function getImprovements(currentScore, ask, profit, target, quality) {
+    const options = [];
+
+    function simulate(field, bestValue, title, desc) {
+      if ($(field).value === bestValue) return;
+      const q = qualityScore({[field]:bestValue});
+      const pAttr = priceAttractiveness(ask/profit, target);
+      const newScore = Math.round(.6*pAttr + .4*q);
+      const delta = newScore-currentScore;
+      if (delta>0) options.push({delta,title,desc});
+    }
+
+    simulate('financeProof','strong','Подтвердить финансовые показатели','Банк / ОФД / CRM / управленческий учёт повышают доверие покупателя.');
+    simulate('ownerHours','0_5','Снизить зависимость от собственника','Передать регулярные функции управляющему или ключевому сотруднику.');
+    simulate('staff','full','Закрыть кадровые пробелы','Укомплектованный штат снижает страх покупателя перед передачей.');
+    simulate('leaseTerm','gt24','Усилить аренду','Продлить договор или зафиксировать более устойчивые условия.');
+    simulate('leaseTransfer','yes','Подтвердить передачу аренды','Получить понятную позицию арендодателя до выхода на рынок.');
+    simulate('assets','excellent','Убрать риски по оборудованию','Отремонтировать / заменить критичные позиции или честно учесть их в цене.');
+    simulate('clientConcentration','low','Снизить концентрацию клиентов','Показать распределённую базу или план удержания ключевых клиентов.');
+    simulate('legalRisk','none','Устранить / раскрыть юридические риски','Закрыть долги и спорные вопросы либо заранее учесть их в структуре сделки.');
+
+    const guide = priceGuidance(profit,target,quality);
+    if (ask > guide.listing*1.03) {
+      const newAsk = guide.listing;
+      const pAttr = priceAttractiveness(newAsk/profit,target);
+      const newScore = Math.round(.6*pAttr + .4*quality);
+      const delta = newScore-currentScore;
+      if (delta>0) options.push({
+        delta,
+        title:'Скорректировать цену размещения',
+        desc:'Ориентир около '+fmt(newAsk)+'. Цена — самый быстрый рычаг ликвидности.'
+      });
+    }
+
+    return options.sort((a,b)=>b.delta-a.delta).slice(0,4);
+  }
+
+  function driverItems(quality, payback, target) {
+    const items = [];
+    const p = priceAttractiveness(payback,target);
+    items.push({
+      tone:p>=80?'good':p>=60?'warn':'bad',
+      title:'Цена / окупаемость',
+      desc:Number.isFinite(payback) ? 'Текущая окупаемость: '+payback.toFixed(1)+' мес. при целевых '+target+'.' : 'Нет данных по цене.',
+    });
+
+    const factors = [
+      ['financeProof','Подтверждаемость финансов'],
+      ['ownerHours','Автономность'],
+      ['staff','Штат'],
+      ['leaseTransfer','Передача аренды'],
+      ['legalRisk','Юридические риски']
+    ];
+
+    for (const [key,title] of factors) {
+      const val = maps[key][$(key).value] ?? .5;
+      const tone = val>=.8?'good':val>=.5?'warn':'bad';
+      const descMap = {
+        financeProof:{strong:'Сильная доказательная база.',good:'В основном подтверждено.',partial:'Подтверждено лишь частично.',none:'Цифры практически не подтверждены.'},
+        ownerHours:{'0_5':'Собственник почти не нужен в операционке.','5_15':'Низкая зависимость от собственника.','15_30':'Заметное участие собственника.','30_40':'Высокая операционная зависимость.',gt40:'Собственник — ключевая часть бизнеса.'},
+        staff:{full:'Штат укомплектован.',minor:'Небольшие кадровые пробелы.',important:'Не хватает важных сотрудников.',critical:'Операционка держится на собственнике.'},
+        leaseTransfer:{yes:'Передача условий подтверждена.',likely:'Позиция арендодателя пока не зафиксирована.',unknown:'Риск аренды неизвестен.',no:'Передача аренды проблемна.'},
+        legalRisk:{none:'Существенных рисков не выявлено.',unknown:'Проверка ещё не проведена.',material:'Есть существенные риски.',critical:'Критический риск для сделки.'}
+      };
+      items.push({tone,title,desc:descMap[key][$(key).value]});
+    }
+    return items;
+  }
+
+  function renderList(el, items, withDelta=false) {
+    el.innerHTML = '';
+    if (!items.length) {
+      el.innerHTML = '<div class="empty">Критичных улучшений не найдено.</div>';
+      return;
+    }
+    items.forEach(x => {
+      const div = document.createElement('div');
+      div.className = 'item ' + (x.tone||'');
+      const color = x.tone==='good'?'var(--good)':x.tone==='warn'?'var(--warn)':x.tone==='bad'?'var(--bad)':'var(--accent)';
+      div.innerHTML =
+        '<span class="dot" style="background:'+color+'"></span>'+
+        '<div><strong>'+x.title+'</strong><span>'+x.desc+'</span></div>'+
+        (withDelta ? '<div class="delta accent-text">+'+x.delta+'</div>' : '');
+      el.appendChild(div);
+    });
+  }
+
+  function update() {
+    const ask = Number($('askPrice').value);
+    const profit = Number($('profit').value);
+
+    if (!(ask>0) || !(profit>0)) {
+      $('liqScore').textContent='—'; $('confidenceScore').textContent='—';
+      $('liqLabel').textContent='Недостаточно данных';
+      $('askOut').textContent=ask>0?fmt(ask):'—';
+      $('paybackOut').textContent='—'; $('marketOut').textContent='—'; $('listingOut').textContent='—';
+      $('verdictBox').className='verdict';
+      $('verdictTitle').textContent='Введите цену и прибыль';
+      $('verdictText').textContent='После этого появится брокерский вердикт и ориентир по цене.';
+      $('driversList').innerHTML='<div class="empty">Введите основные цифры.</div>';
+      $('improvementsList').innerHTML='<div class="empty">Рекомендации появятся после расчёта.</div>';
+      $('nextStep').textContent='Сначала заполните цену собственника и подтверждаемую прибыль.';
+      $('statusPill').textContent='Заполните цену и прибыль';
+      $('stopBox').style.display='none';
+      $('liqMeter').style.width='0%'; $('confMeter').style.width='0%';
+      return;
+    }
+
+    const target = Number($('targetPayback').value);
+    const payback = ask/profit;
+    const quality = qualityScore();
+    const pAttr = priceAttractiveness(payback,target);
+    let liquidity = Math.round(.6*pAttr + .4*quality);
+    const confidence = confidenceScore();
+    const stops = stopFactors();
+
+    if (stops.length) liquidity = Math.min(liquidity, 49);
+
+    const [liqLabel,tone] = labelFor(liquidity);
+    const guide = priceGuidance(profit,target,quality);
+
+    $('liqScore').textContent=liquidity;
+    $('confidenceScore').textContent=confidence+'%';
+    $('liqLabel').textContent=liqLabel;
+    setMeter($('liqMeter'),liquidity,tone);
+    setMeter($('confMeter'),confidence,confidence>=80?'good':confidence>=60?'warn':'bad');
+
+    $('askOut').textContent=fmt(ask);
+    $('paybackOut').textContent=payback.toFixed(1)+' мес.';
+    $('marketOut').textContent=fmt(guide.fair);
+    $('listingOut').textContent=fmt(guide.listing);
+
+    $('statusPill').textContent =
+      stops.length ? 'Есть стоп-факторы' :
+      liquidity>=80 ? 'Можно выводить на рынок' :
+      liquidity>=60 ? 'Нужна доработка' : 'Слабая ликвидность';
+
+    let verdictTitle, verdictText, verdictClass, nextStep;
+    if (stops.length) {
+      verdictTitle='🔴 НЕ БРАТЬ В РАБОТУ ДО УСТРАНЕНИЯ РИСКОВ';
+      verdictText='Даже приемлемая цена не компенсирует критические риски. Сначала устранить или подтвердить спорные факторы.';
+      verdictClass='verdict bad';
+      nextStep='Закрыть стоп-факторы и повторить оценку. До этого не обещать собственнику быстрый выход на рынок.';
+    } else if (liquidity>=80) {
+      verdictTitle='🟢 БРАТЬ В РАБОТУ';
+      verdictText='Объект выглядит ликвидным для активной продажи при условии подтверждения ключевых данных.';
+      verdictClass='verdict good';
+      nextStep='Переходить к полному аудиту, фиксации цены и эксклюзива, затем к упаковке.';
+    } else if (liquidity>=60) {
+      if (ask > guide.listing*1.05) {
+        verdictTitle='🟠 БРАТЬ ТОЛЬКО ПРИ КОРРЕКЦИИ ЦЕНЫ';
+        verdictText='Сам объект выглядит рабочим, но текущая цена заметно ухудшает скорость продажи.';
+        verdictClass='verdict warn';
+        nextStep='На встрече с собственником обосновать диапазон цены и зафиксировать реалистичную цену размещения.';
+      } else {
+        verdictTitle='🟡 БРАТЬ ПОСЛЕ ДОРАБОТКИ';
+        verdictText='Есть несколько факторов, которые покупатель почти наверняка превратит в возражения или торг.';
+        verdictClass='verdict warn';
+        nextStep='Устранить 2–3 главных слабых места, затем выходить на рынок.';
+      }
+    } else {
+      verdictTitle='🔴 НЕ БРАТЬ В РАБОТУ В ТЕКУЩЕМ ВИДЕ';
+      verdictText='Слишком много факторов будут тормозить продажу. Нужна существенная корректировка цены или самого объекта.';
+      verdictClass='verdict bad';
+      nextStep='Не подписывать объект автоматически. Сначала согласовать с собственником конкретный план исправлений и цену.';
+    }
+
+    $('verdictBox').className=verdictClass;
+    $('verdictTitle').textContent=verdictTitle;
+    $('verdictText').textContent=verdictText;
+    $('nextStep').textContent=nextStep;
+
+    const diff = ask/guide.fair - 1;
+    $('priceComment').textContent =
+      diff > .15 ? 'Цена собственника существенно выше ориентира' :
+      diff > .05 ? 'Цена немного выше ориентира' :
+      diff < -.10 ? 'Цена ниже расчётного ориентира' :
+      'Цена близка к расчётному ориентиру';
+
+    if (stops.length) {
+      $('stopList').innerHTML=stops.map(s=>'<li>'+s+'</li>').join('');
+      $('stopBox').style.display='block';
+    } else {
+      $('stopBox').style.display='none';
+    }
+
+    renderList($('driversList'), driverItems(quality,payback,target));
+    renderList($('improvementsList'), getImprovements(liquidity,ask,profit,target,quality).map(x=>({...x,tone:'good'})), true);
+  }
+
+  ids.forEach(id => $(id).addEventListener('input',update));
+  $('resetBtn').addEventListener('click',() => {
+    $('businessType').value='beauty';
+    $('market').value='moscow';
+    $('askPrice').value='';
+    $('profit').value='';
+    $('targetPayback').value='10';
+    $('age').value='12_24';
+    $('profitTrend').value='stable';
+    $('seasonality').value='none';
+    $('ownerHours').value='5_15';
+    $('staff').value='full';
+    $('assets').value='good';
+    $('clientConcentration').value='low';
+    $('financeProof').value='good';
+    $('leaseTerm').value='12_24';
+    $('leaseTransfer').value='yes';
+    $('legalRisk').value='none';
+    $('saleReason').value='clear';
+    update();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
